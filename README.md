@@ -76,3 +76,7 @@ git clone https://github.com/sonic7527/ComfyUI-Anime-Model-Switch
 ## 畫師參考圖
 
 參考圖沒有附在裡面。ComfyUI 開著時執行 `python 產生參考圖.py "wlop,rurudo"` 會畫出來放進視窗；不給名字就是畫全部（很久，可以中斷再接）。簡介裡的明暗、色調和「畫風明顯／中等／不明顯」是程式量 Anima 出的圖算出來的，只供參考；名單裡的名字不保證每個模型都認得。
+
+## 授權
+
+本專案的程式採 [MIT 授權](LICENSE)。各模型不包含在內，請照原作者的授權使用。
