@@ -1,6 +1,6 @@
 {
  "last_node_id": 11,
- "last_link_id": 22,
+ "last_link_id": 23,
  "nodes": [
   {
    "id": 1,
@@ -26,6 +26,11 @@
      "name": "反推提示詞",
      "type": "STRING",
      "link": 15
+    },
+    {
+     "name": "擴寫提示詞",
+     "type": "STRING",
+     "link": 16
     }
    ],
    "outputs": [
@@ -34,7 +39,7 @@
      "type": "STRING",
      "links": [
       1,
-      22
+      23
      ]
     },
     {
@@ -48,7 +53,7 @@
      "name": "存檔名稱",
      "type": "STRING",
      "links": [
-      21
+      22
      ]
     }
    ],
@@ -105,8 +110,8 @@
      "name": "VAE",
      "type": "VAE",
      "links": [
-      16,
-      19
+      17,
+      20
      ]
     },
     {
@@ -267,7 +272,7 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      17
+      18
      ]
     },
     {
@@ -286,6 +291,43 @@
    "title": "參考圖（文生圖時不會用到）"
   },
   {
+   "id": 4,
+   "type": "AnimePromptExpand",
+   "pos": [
+    -400,
+    60
+   ],
+   "size": [
+    400,
+    360
+   ],
+   "flags": {},
+   "order": 5,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "name": "擴寫提示詞",
+     "type": "STRING",
+     "links": [
+      16
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "AnimePromptExpand"
+   },
+   "widgets_values": [
+    "",
+    "幫我補細節",
+    "Qwen3.5 9B 無審查版（反推、改內容、擴寫都行，約 9 GB）",
+    0
+   ],
+   "color": "#223",
+   "bgcolor": "#335",
+   "title": "★ 中文擴寫（空白＝不用）"
+  },
+  {
    "id": 7,
    "type": "AnimeImageUse",
    "pos": [
@@ -297,18 +339,18 @@
     390
    ],
    "flags": {},
-   "order": 5,
+   "order": 6,
    "mode": 0,
    "inputs": [
     {
      "name": "vae",
      "type": "VAE",
-     "link": 16
+     "link": 17
     },
     {
      "name": "參考圖",
      "type": "IMAGE",
-     "link": 17
+     "link": 18
     }
    ],
    "outputs": [
@@ -363,7 +405,7 @@
     270
    ],
    "flags": {},
-   "order": 6,
+   "order": 7,
    "mode": 0,
    "inputs": [
     {
@@ -432,7 +474,7 @@
      "name": "LATENT",
      "type": "LATENT",
      "links": [
-      18
+      19
      ]
     }
    ],
@@ -462,18 +504,18 @@
     50
    ],
    "flags": {},
-   "order": 7,
+   "order": 8,
    "mode": 0,
    "inputs": [
     {
      "name": "samples",
      "type": "LATENT",
-     "link": 18
+     "link": 19
     },
     {
      "name": "vae",
      "type": "VAE",
-     "link": 19
+     "link": 20
     }
    ],
    "outputs": [
@@ -481,7 +523,7 @@
      "name": "IMAGE",
      "type": "IMAGE",
      "links": [
-      20
+      21
      ]
     }
    ],
@@ -502,18 +544,18 @@
     800
    ],
    "flags": {},
-   "order": 8,
+   "order": 9,
    "mode": 0,
    "inputs": [
     {
      "name": "images",
      "type": "IMAGE",
-     "link": 20
+     "link": 21
     },
     {
      "name": "filename_prefix",
      "type": "STRING",
-     "link": 21,
+     "link": 22,
      "widget": {
       "name": "filename_prefix"
      }
@@ -540,13 +582,13 @@
     360
    ],
    "flags": {},
-   "order": 9,
+   "order": 10,
    "mode": 0,
    "inputs": [
     {
      "name": "text",
      "type": "STRING",
-     "link": 22
+     "link": 23
     }
    ],
    "outputs": [
@@ -686,6 +728,14 @@
   ],
   [
    16,
+   4,
+   0,
+   1,
+   2,
+   "STRING"
+  ],
+  [
+   17,
    2,
    2,
    7,
@@ -693,7 +743,7 @@
    "VAE"
   ],
   [
-   17,
+   18,
    3,
    0,
    7,
@@ -701,7 +751,7 @@
    "IMAGE"
   ],
   [
-   18,
+   19,
    8,
    0,
    9,
@@ -709,7 +759,7 @@
    "LATENT"
   ],
   [
-   19,
+   20,
    2,
    2,
    9,
@@ -717,7 +767,7 @@
    "VAE"
   ],
   [
-   20,
+   21,
    9,
    0,
    10,
@@ -725,7 +775,7 @@
    "IMAGE"
   ],
   [
-   21,
+   22,
    1,
    2,
    10,
@@ -733,7 +783,7 @@
    "STRING"
   ],
   [
-   22,
+   23,
    1,
    0,
    11,

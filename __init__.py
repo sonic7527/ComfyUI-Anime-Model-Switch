@@ -77,8 +77,8 @@ def split_user(text, quality):
             keep.append(t.strip())
     return ", ".join(dict.fromkeys(counts)), ", ".join(keep).rstrip(" .,"), rest.strip()
 
-def build(text, artists, count, shot, light, quality, negative, extra_neg, style="不指定（偏半寫實）", model=ANIMA, from_image=False):
-    """quality、negative 空白或還是 Anima 的預設，就用該模型自己的公版；from_image＝提示詞是看圖反推來的"""
+def build(text, artists, count, shot, light, quality, negative, extra_neg, style="不指定（偏半寫實）", model=ANIMA, written=False):
+    """quality、negative 空白或還是 Anima 的預設，就用該模型自己的公版；written＝提示詞是反推或擴寫來的"""
     m = MODELS[model]
     quality = m["開頭"] if quality.strip() in ("", QUALITY) else quality
     negative = m["不要"] if negative.strip() in ("", NEGATIVE) else negative
@@ -91,7 +91,7 @@ def build(text, artists, count, shot, light, quality, negative, extra_neg, style
     head = [who, *[tag(a, m["畫師"]) for a in artists], tags or prose, st, lt]
     head = [*head, q] if m.get("品質在後") else [q, *head]
     body = " ".join(x for x in (yn, prose, sn, ln) if x) if m["句子"] and tags else " ".join(x for x in (yn, sn, ln) if x) if m["句子"] else ""
-    if from_image and not m["句子"]:  # 標籤詞庫沒有酒紅、墨綠這類細顏色，反推時補前兩句給只吃標籤的模型
+    if written and not m["句子"]:  # 標籤詞庫沒有酒紅、墨綠這類細顏色，反推和擴寫時補前兩句給只吃標籤的模型
         body = " ".join(re.split(r"(?<=[.!?])\s+", prose)[:2])
     pos = ", ".join(x for x in head if x) + "." + ("\n" + body if body else "")
     neg = ", ".join(x for x in (negative.strip(" ,\n"), yneg, lneg, "flat chest" if "girl" in who else "", extra_neg.strip(" ,\n")) if x)
@@ -114,7 +114,8 @@ class AnimaArtistPrompt:
         }, "optional": {
             "畫面類型": (list(STYLES), {"tooltip": "2D 插畫：畫風最清楚。不指定：會往半寫實 3D 臉靠"}),
             "模型設定": ("MODEL_PRESET", {"tooltip": "接「選模型」節點；沒接就當作 Anima 基礎版"}),
-            "反推提示詞": ("STRING", {"forceInput": True, "tooltip": "接「圖片用途」節點；有內容時會代替左邊寫的提示詞"}),
+            "反推提示詞": ("STRING", {"forceInput": True, "tooltip": "接「圖片用途」節點；有內容時會代替自己寫的提示詞"}),
+            "擴寫提示詞": ("STRING", {"forceInput": True, "tooltip": "接「中文擴寫」節點；有內容時會代替自己寫的提示詞（同時有反推時，以反推為準）"}),
         }}
 
     RETURN_TYPES = ("STRING", "STRING", "STRING")
@@ -123,13 +124,13 @@ class AnimaArtistPrompt:
     FUNCTION = "run"
     CATEGORY = "2D 動畫出圖"
 
-    def run(self, 我的提示詞, 人數, 鏡頭, 光線, 另外不要的東西, 公版開頭, 公版不要的東西, 畫師名單, 畫面類型=list(STYLES)[0], 模型設定=ANIMA, 反推提示詞=""):
-        from_image = bool(反推提示詞.strip())
-        我的提示詞 = 反推提示詞.strip() or 我的提示詞
+    def run(self, 我的提示詞, 人數, 鏡頭, 光線, 另外不要的東西, 公版開頭, 公版不要的東西, 畫師名單, 畫面類型=list(STYLES)[0], 模型設定=ANIMA, 反推提示詞="", 擴寫提示詞=""):
+        made = 反推提示詞.strip() or 擴寫提示詞.strip()
+        我的提示詞 = made or 我的提示詞
         rows = [[a.strip().lstrip("@") for a in r.split("+") if a.strip()] for r in 畫師名單.splitlines() if r.strip()] or [[]]
         pos, neg, names = [], [], []
         for r in rows:
-            p, n = build(我的提示詞, r, 人數, 鏡頭, 光線, 公版開頭, 公版不要的東西, 另外不要的東西, 畫面類型, 模型設定, from_image)
+            p, n = build(我的提示詞, r, 人數, 鏡頭, 光線, 公版開頭, 公版不要的東西, 另外不要的東西, 畫面類型, 模型設定, bool(made))
             pos.append(p); neg.append(n)
             names.append(f"2D出圖/{re.split('[（ ]', 模型設定)[0]}/" + (slug("+".join(r)) or NONE))
         return pos, neg, names
@@ -173,7 +174,7 @@ FOCUS = {
     "只要姿勢、構圖和場景": "Describe only the pose, hand positions, camera angle, framing, background and lighting. Do not describe the person's face, hair or clothing.",
 }
 VLMS = {"ToriiGate 0.5（專看動漫圖、無審查，約 10 GB）": ("ToriiGate-0.5.safetensors",),
-        "Qwen3.5 4B 無審查版（會照中文改內容，約 9 GB）": ("Huihui-Qwen3.5-4B-abliterated.safetensors",),
+        "Qwen3.5 9B 無審查版（反推、改內容、擴寫都行，約 9 GB）": ("qwen3.5_9b_uncensored_fp8_e4m3fn.safetensors",),
         "Qwen3-VL 8B（較準，約 9 GB）": ("qwen3vl_8b_int8_convrot.safetensors", "qwen3vl_8b_fp8_scaled.safetensors", "qwen3vl_8b.safetensors"),
         "Qwen3-VL 4B（較快，約 5 GB）": ("qwen3vl_4b_fp8_scaled.safetensors", "qwen3vl_4b.safetensors")}
 ASK = """Look at the image and write a prompt for an anime image model so it can redraw this picture. {focus}
@@ -183,10 +184,12 @@ Answer in English with exactly two lines and nothing else.
 Line 1: the comma-separated tags that fit this request, corrected where the image clearly shows otherwise, starting with the number of people (such as 1girl, solo or 1boy, 1girl).
 Line 2: three to five plain sentences describing the same picture: the person, clothing with colours and materials, pose and hands, camera angle and framing, background, light direction."""
 # 改內容另外一步，只處理文字：明確列出要刪、要加的標籤，舊的才不會留下來
+GARMENT = re.compile(r"\b(?:dress|shirt|skirt|jacket|coat|suit|blazer|sweater|hoodie|pants|shorts|jeans|kimono|yukata|hakama|uniform|vest|apron|necktie|collar|sleeves?|sleeveless|clothes|footwear|shoes|boots|heels|sandals|socks|thighhighs|pantyhose|lanyard|id card|belt|slit|buttons?)\b")
+POSES = {"standing", "sitting", "lying", "walking", "running", "kneeling", "squatting"}
 EDIT = """You edit prompts for an anime image model. You get tags, a description and a change request in any language. Answer in English with exactly three lines:
 REMOVE: only the given tags that the change makes wrong. Hair change: old hair length, colour and style. Clothing change: old clothes, footwear and accessories that no longer fit. Place change: old location and background. Pose change: old pose. Never remove tags about anything the user did not mention, such as eyes, face, glasses, expression, body or held items.
 ADD: at most 10 lowercase Danbooru-style tags, only for what the user asked for. No quality, mood or style words.
-TEXT: the description with only the requested parts rewritten, everything else kept word for word.
+TEXT: the description of the picture after the change, in four to six sentences. Replace every sentence about the old version of what changes (old clothing, pose, held item or place must not be mentioned any more) and make the pose and hands fit the new objects. Keep the hair, face, body, camera and everything the user did not mention.
 
 Example 1
 Tags: 1boy, solo, armor, helmet, sword, holding sword, blue eyes, castle, night, standing, serious
@@ -321,11 +324,20 @@ class AnimeImageUse:
                 raise RuntimeError("看圖模型沒看懂要改什麼，請換個說法，或換另一個看圖模型。模型回答：" + answer[:300])
             drop = {t.strip(" .[]").lower() for t in got.get("REMOVE", "").split(",")}
             new = [t.strip(" .[]") for t in got.get("ADD", "").split(",") if t.strip(" .[]")]
+            if not re.search("髮|頭|hair", change):  # 沒要求改頭髮，模型自己加的不要
+                new = [t for t in new if not re.search(r"hair|bangs|ponytail|braid|bob cut", t)]
             touched = " ".join(new)
             keep_words = [w for w, k in (("hair", "hair|bangs|ponytail|braid|bun|bob cut|hime cut"), ("eyes", "eyes")) if not re.search(k, touched)]  # 沒要求改頭髮、眼睛就不准刪
             kept = [t for t in tags.split(", ") if t.lower() not in drop or ("hair" in keep_words and re.search(r"hair|bangs|ponytail|braid|bob cut|hime cut", t)) or ("eyes" in keep_words and t.endswith("eyes"))]
             if any(HAIR_COLOR.match(t) for t in new):
                 kept = [t for t in kept if not HAIR_COLOR.match(t)]
+            if re.search("改穿|換穿|穿上|換上|衣服|服裝|換裝", change):  # 換衣服時舊的衣服鞋子一律清掉
+                kept = [t for t in kept if not GARMENT.search(t)]
+            if re.search("拿|撐|握|舉|抱著|hold", change):  # 手上換東西，原本拿的就放下
+                old = " ".join(t for t in kept if t.startswith("holding"))
+                kept = [t for t in kept if not t.startswith("holding") and not re.search(rf"\b{re.escape(t)}\b", old) and not (t == "food" or old and t.split()[0] in old.split()[1:] and len(t.split()) > 1)]
+            if any(t.split()[0] in POSES for t in new):
+                kept = [t for t in kept if t.split()[0] not in POSES]
             _seen[(*key, change)] = (", ".join(dict.fromkeys(kept + new)), got.get("TEXT") or body)
             del clip
         comfy.model_management.unload_all_models(); comfy.model_management.soft_empty_cache()  # 用完就把看圖模型從顯示卡卸掉，後面出圖不佔空間
@@ -341,13 +353,126 @@ class AnimeImageUse:
             raise FileNotFoundError(f"找不到看圖模型 {' 或 '.join(f for v in order for f in VLMS[v])}，請放進 ComfyUI/models/text_encoders/")
         return name, nodes.CLIPLoader().load_clip(name, "stable_diffusion")[0]
 
-    def ask(self, clip, text, img=None, system=""):
+    def ask(self, clip, text, img=None, system="", seed=0):
         extra = {} if img is None else {"image": img, "images": [img]}
         if system:
             extra["system_prompt"] = system
-        answer = clip.decode(clip.generate(clip.tokenize(text, skip_template=False, min_length=1, thinking=False, **extra), do_sample=False, max_length=600, repetition_penalty=1.05))
+        answer = clip.decode(clip.generate(clip.tokenize(text, skip_template=False, min_length=1, thinking=False, **extra), do_sample=seed > 0, seed=seed, temperature=0.8, max_length=600, repetition_penalty=1.05))
         return answer.partition("</think>")[2] or answer
 
+LEVELS = {
+    "幫我補細節": "The idea is short, so fill in fitting concrete details the user left open: hairstyle, clothing with colours and materials, pose and hands, expression, camera angle and framing, background objects, light direction.",
+    "照我寫的，不加東西": "Only translate and organise what the user wrote. Do not add hair, clothing, objects or places the user did not mention.",
+}
+EXPAND = """You turn a rough idea, usually in Chinese, into a prompt for an anime image model. {level}
+Never change or drop anything the user asked for: every colour, object, number of people, action and place must appear. People are adults unless the user says otherwise; anyone younger is always fully clothed and in an ordinary, wholesome scene. Do not name artists, art styles or image quality, and do not write about mood or story.
+Never contradict the idea (short hair stays short, no ponytail unless asked). Keep one consistent camera angle. If the idea has no people, describe none.
+Answer in English with exactly three lines:
+PEOPLE: number of women, men as "women=1 men=0"
+TEXT: four to six plain sentences: the person's looks, clothing with colours, pose, what each hand does, expression, camera angle and framing, background, light direction.
+TAGS: 20 to 35 lowercase Danbooru tags with spaces, separated by commas, taken from TEXT. One simple thing per tag, with its colour (red dress, black umbrella). Include hair, eyes, every garment, pose, expression, held items, view (from behind, from below, from side), framing (full body, cowboy shot, upper body), place, weather and time of day.
+
+Example 1
+Idea: 老木匠在工作室裡做椅子
+PEOPLE: women=0 men=1
+TEXT: An old carpenter with short grey hair and a full beard sits at a workbench in his workshop. He wears a brown leather apron over a white linen shirt with the sleeves rolled up. He holds a hammer in his right hand and steadies a half-finished wooden chair with his left, looking down at it with his mouth closed. The view is from the front at eye level, framed from the waist up. Tools hang on the wall behind him, and sunlight falls through a window on the left.
+TAGS: old man, grey hair, short hair, beard, brown apron, white shirt, sleeves rolled up, holding hammer, chair, workshop, table, window, sunlight, indoors, sitting, looking down, closed mouth, upper body
+
+Example 2
+Idea: 海邊的燈塔，暴風雨
+PEOPLE: women=0 men=0
+TEXT: A white lighthouse with a red roof stands on a rocky cliff above the sea. Tall dark waves crash against the rocks and throw up white foam. The view is wide and slightly from below. Heavy rain falls from black clouds, and the lamp throws a yellow beam to the right.
+TAGS: lighthouse, cliff, rock, ocean, waves, storm, rain, dark clouds, cloudy sky, light rays, outdoors, night, scenery, from below
+
+Now do this one
+Idea: {idea}"""
+SAME = {"qipao": "china dress", "cheongsam": "china dress", "rice field": "rice paddy", "paddy field": "rice paddy", "pickup truck": "truck", "cold smile": "smirk", "sneer": "smirk", "old street": "alley", "dusk": "evening", "arms crossed": "crossed arms", "back view": "from behind", "low angle": "from below", "high angle": "from above", "waist up": "upper body"}  # 說法不同、Danbooru 另有名稱的詞
+
+def known_tags():
+    import csv, folder_paths
+    f = Path(folder_paths.models_dir) / TAGGER / "selected_tags.csv"
+    if not f.exists():
+        return set()
+    with f.open(encoding="utf-8") as h:
+        return {x["name"].replace("_", " ") for x in csv.DictReader(h) if x["category"] == "0"}
+
+VAGUE = {"light", "people", "paint", "sun", "wind", "shot", "screen", "gold trim", "swinging", "sideways", "photo (medium)", "realistic"}
+BODY = {"cowboy shot", "full body", "upper body", "portrait", "standing", "closed mouth"}
+
+VIEWS = (  # 中文想法裡的鏡頭詞 → 標籤、句子；模型常漏，由程式補
+    ("背影|背對|從後面|從背後", "from behind", "The view is from behind, with the back to the camera."),
+    ("低角度|仰視|仰角|由下往上|從下面", "from below", "The camera is low, looking up."),
+    ("高角度|俯視|俯角|鳥瞰|由上往下|從上面", "from above", "The camera is high, looking down."),
+    ("側面|側臉|從旁邊", "from side", "The view is from the side."),
+    ("全身", "full body", "The whole body is in frame."),
+    ("半身|上半身", "upper body", "Framed from the waist up."),
+    ("特寫|大頭", "close-up", "This is a close-up."),
+)
+
+def tags_in(body):
+    """句子裡寫到、標籤行漏掉的兩三字標籤（只收 Danbooru 有的）"""
+    known, w = known_tags(), re.findall(r"[a-z]+", re.sub(r"cross(?:es|ed|ing)? (?:her|his|their) arms|(?:arms|hands) crossed|arms folded|folds? (?:her|his) arms", "crossed arms", body.lower()))
+    return [t for n in (3, 2) for i in range(len(w) - n + 1) if ((t := " ".join(w[i:i + n])) in known or t in SAME) and not t.startswith("from ") and t != "low angle" and t != "high angle"]
+
+def fix_tags(tags):
+    """只留 Danbooru 有的標籤；不認得的詞去掉前面的形容詞再找（beige linen shirt → linen shirt → shirt），還是沒有就丟掉，內容句子裡都有"""
+    known, out = known_tags(), []
+    words = []
+    for x in (x.strip(" .[]").lower().replace("_", " ").replace("-", " ") for x in tags.split(",")):
+        old = next((k for k in SAME if re.search(rf"\b{k}\b", x)), None)
+        color = re.match(r"(red|blue|black|white|green|yellow|pink|purple|grey|brown|orange) (?:\w+ )?(?:qipao|cheongsam)", x)
+        words += [SAME[old]] + ([color[1] + " dress"] if color else []) if old else [x]
+    for t in words:
+        w = t.split()
+        hit = t if not known else next((" ".join(w[i:]) for i in range(len(w)) if " ".join(w[i:]) in known), None)
+        if hit and hit not in out and hit not in VAGUE and not COUNT_RE.match(hit):
+            out.append(hit)
+    return ", ".join(out).replace("(", r"\(").replace(")", r"\)")
+
+class AnimePromptExpand:
+    """中文想法 → 英文標籤＋詳細句子；空白就不啟用"""
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+            "中文想法": ("STRING", {"multiline": True, "default": "", "placeholder": "用中文寫大概想要的圖，例如：短髮女生在便利商店門口吃冰，夏天傍晚\n空白＝不啟用，用自己寫的提示詞"}),
+            "擴寫方式": (list(LEVELS),),
+            "擴寫模型": ([v for v in VLMS if "ToriiGate" not in v],),
+            "換一種寫法": ("INT", {"default": 0, "min": 0, "max": 9999, "tooltip": "0＝固定寫法；不滿意就改成別的數字，同樣的想法會重寫一次"}),
+        }}
+
+    RETURN_TYPES = ("STRING",)
+    RETURN_NAMES = ("擴寫提示詞",)
+    FUNCTION = "run"
+    CATEGORY = "2D 動畫出圖"
+
+    def run(self, 中文想法, 擴寫方式, 擴寫模型, 換一種寫法):
+        import comfy.model_management
+        idea = " ".join(中文想法.split())
+        if not idea:
+            return ("",)
+        clip = AnimeImageUse().load(擴寫模型, True)[1]
+        text = "<|im_start|>user\n" + EXPAND.format(level=LEVELS[擴寫方式], idea=idea) + "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nPEOPLE:"
+        head, _, rest = AnimeImageUse().ask(clip, text, seed=換一種寫法).partition("TEXT:")
+        body, _, tags = rest.partition("TAGS:")
+        del clip
+        comfy.model_management.unload_all_models(); comfy.model_management.soft_empty_cache()
+        body = " ".join(body.split())
+        if not re.search("小孩|孩子|女孩|男孩|兒童|小朋友|國小|國中|高中|學生|幼|child|kid|teen|student", idea):  # 沒說是小孩就當成年人
+            body = re.sub(r"\bgirl", "woman", re.sub(r"\bgirls\b", "women", body)); body = re.sub(r"\bboy\b", "man", body)
+        view = [(t, x) for k, t, x in VIEWS if re.search(k, idea)]
+        if any(t.startswith("from ") for t, _ in view):  # 有指定方向就不留模型自己寫的方向
+            tags = re.sub(r"\bfrom (?:behind|below|above|side)\b|looking at viewer", "", tags)
+        body = " ".join([body, *(x for t, x in view if t not in body.lower())])
+        tags = fix_tags(", ".join([*(t for t, _ in view), " ".join(tags.split()), *tags_in(body)[:8]]))
+        if not tags or not body:
+            raise RuntimeError("擴寫沒有成功，請把「換一種寫法」改成別的數字，或換另一個擴寫模型")
+        n = {k: int(v) for k, v in re.findall(r"(women|men)\s*=\s*(\d+)", head)}
+        count = [f"{c}{w}{'s' if c > 1 else ''}" if c < 6 else f"6+{w}s" for w, c in (("girl", n.get("women", 0)), ("boy", n.get("men", 0))) if c]
+        if not count:
+            tags = ", ".join(t for t in tags.split(", ") if t not in BODY)
+        who = ", ".join(count or ["no humans"]) + (", solo" if sum(n.values()) == 1 else "")
+        return (who + ", " + tags + "\n" + body,)
+
 WEB_DIRECTORY = "./web"
-NODE_CLASS_MAPPINGS = {"AnimaArtistPrompt": AnimaArtistPrompt, "AnimeModelSwitch": AnimeModelSwitch, "AnimeImageUse": AnimeImageUse}
-NODE_DISPLAY_NAME_MAPPINGS = {"AnimaArtistPrompt": "Anima 提示詞（自動放畫師）", "AnimeModelSwitch": "選模型（公版跟著換）", "AnimeImageUse": "參考圖用途（圖生圖／反推提示詞）"}
+NODE_CLASS_MAPPINGS = {"AnimaArtistPrompt": AnimaArtistPrompt, "AnimeModelSwitch": AnimeModelSwitch, "AnimeImageUse": AnimeImageUse, "AnimePromptExpand": AnimePromptExpand}
+NODE_DISPLAY_NAME_MAPPINGS = {"AnimaArtistPrompt": "Anima 提示詞（自動放畫師）", "AnimeModelSwitch": "選模型（公版跟著換）", "AnimeImageUse": "參考圖用途（圖生圖／反推提示詞）", "AnimePromptExpand": "中文擴寫（變成英文標籤＋句子）"}

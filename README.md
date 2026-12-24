@@ -37,6 +37,16 @@ git clone https://github.com/sonic7527/ComfyUI-Anime-Model-Switch
 
 重開 ComfyUI，載入 `example_workflows/2D出圖_選模型_自動放畫師.json`。工作流裡的 `ShowText|pysssss` 只是用來顯示完整提示詞，來自 [ComfyUI-Custom-Scripts](https://github.com/pythongosssss/ComfyUI-Custom-Scripts)，沒裝可以刪掉那一格。
 
+## 中文擴寫
+
+用中文寫大概想要的圖，例如「穿紅色旗袍的女人撐黑傘走在下雨的老街，背影，低角度」，節點會寫成英文標籤加詳細句子，再照所選模型排好格式。
+
+- 空白就不啟用，照舊用提示詞節點裡自己寫的。
+- 「幫我補細節」會補髮型、服裝、動作、背景；「照我寫的，不加東西」只翻譯和整理。
+- 標籤會對照 Danbooru 標籤表，模型不認得的詞不會送出去。背影、低角度、俯視、全身、特寫這類鏡頭詞由程式直接對照。
+- 不滿意就把「換一種寫法」改成別的數字，會重寫一次。
+- 同時有看圖反推時，以反推為準。
+
 ## 模型（請自行下載）
 
 | 模型 | 放哪裡 | 來源 |
@@ -56,10 +66,10 @@ git clone https://github.com/sonic7527/ComfyUI-Anime-Model-Switch
 | 看圖模型 | 適合 | 檔案要改成的名字 | 來源 |
 |---|---|---|---|
 | ToriiGate 0.5 | 照實反推，動漫圖看得最細 | `ToriiGate-0.5.safetensors` | [Minthy/ToriiGate-0.5](https://huggingface.co/Minthy/ToriiGate-0.5) 的 `model.safetensors` |
-| Qwen3.5 4B 無審查版 | 反推＋改內容 | `Huihui-Qwen3.5-4B-abliterated.safetensors` | [w4r6 整理的單檔版](https://huggingface.co/w4r6/Huihui-Qwen3.5-4B-abliterated-ComfyUI) |
-| Qwen3-VL 8B／4B | 反推＋改內容 | 不用改 | ComfyUI 給 Qwen-Image 2.1、Krea 2 等模型用的文字編碼器，有裝過就能直接用 |
+| Qwen3.5 9B 無審查版 | 反推＋改內容＋中文擴寫 | `qwen3.5_9b_uncensored_fp8_e4m3fn.safetensors`（不用改） | [prithivMLmods/Qwen3.5-9B-Uncensored-ComfyUI](https://huggingface.co/prithivMLmods/Qwen3.5-9B-Uncensored-ComfyUI) |
+| Qwen3-VL 8B／4B | 反推＋改內容＋中文擴寫 | 不用改 | ComfyUI 給 Qwen-Image 2.1、Krea 2 等模型用的文字編碼器，有裝過就能直接用 |
 
-選 ToriiGate 又有填「要改的地方」時，會自動換成有裝的 4B 或 8B 來改。
+選 ToriiGate 又有填「要改的地方」時，會自動換成有裝的 Qwen 來改。
 
 需要 2026 年下半年以後的 ComfyUI（內建要支援 Qwen3.5／Qwen3-VL），以及 `onnxruntime`（`pip install onnxruntime`）。
 
