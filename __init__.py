@@ -174,7 +174,6 @@ FOCUS = {
 }
 VLMS = {"ToriiGate 0.5（專看動漫圖、無審查，約 10 GB）": ("ToriiGate-0.5.safetensors",),
         "Qwen3.5 4B 無審查版（會照中文改內容，約 9 GB）": ("Huihui-Qwen3.5-4B-abliterated.safetensors",),
-        "Qwen3.5 2B 無審查版（最小最快，不會改內容，約 4.5 GB）": ("Huihui-Qwen3.5-2B-abliterated.safetensors",),
         "Qwen3-VL 8B（較準，約 9 GB）": ("qwen3vl_8b_int8_convrot.safetensors", "qwen3vl_8b_fp8_scaled.safetensors", "qwen3vl_8b.safetensors"),
         "Qwen3-VL 4B（較快，約 5 GB）": ("qwen3vl_4b_fp8_scaled.safetensors", "qwen3vl_4b.safetensors")}
 ASK = """Look at the image and write a prompt for an anime image model so it can redraw this picture. {focus}
@@ -333,11 +332,10 @@ class AnimeImageUse:
         return "\n".join(_seen[(*key, change)] if change else _seen[key])
 
     def load(self, vlm, plain):
-        """ToriiGate 和 2B 只會照實描述，要改內容或只挑一部分時自動換大一點的"""
+        """ToriiGate 只會照實描述，要改內容或只挑一部分時自動換 Qwen"""
         import folder_paths, nodes
-        weak = ("ToriiGate", "2B")
         have = {re.split(r"[\\/]", f)[-1]: f for f in folder_paths.get_filename_list("text_encoders")}
-        order = [vlm] if plain or not any(x in vlm for x in weak) else [v for v in VLMS if not any(x in v for x in weak)]
+        order = [vlm] if plain or "ToriiGate" not in vlm else [v for v in VLMS if "ToriiGate" not in v]
         name = next((have[f] for v in order for f in VLMS[v] if f in have), None)
         if name is None:
             raise FileNotFoundError(f"找不到看圖模型 {' 或 '.join(f for v in order for f in VLMS[v])}，請放進 ComfyUI/models/text_encoders/")

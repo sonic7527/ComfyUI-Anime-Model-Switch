@@ -57,10 +57,9 @@ git clone https://github.com/sonic7527/ComfyUI-Anime-Model-Switch
 |---|---|---|---|
 | ToriiGate 0.5 | 照實反推，動漫圖看得最細 | `ToriiGate-0.5.safetensors` | [Minthy/ToriiGate-0.5](https://huggingface.co/Minthy/ToriiGate-0.5) 的 `model.safetensors` |
 | Qwen3.5 4B 無審查版 | 反推＋改內容 | `Huihui-Qwen3.5-4B-abliterated.safetensors` | [w4r6 整理的單檔版](https://huggingface.co/w4r6/Huihui-Qwen3.5-4B-abliterated-ComfyUI) |
-| Qwen3.5 2B 無審查版 | 顯示卡記憶體小 | `Huihui-Qwen3.5-2B-abliterated.safetensors` | [huihui-ai](https://huggingface.co/huihui-ai/Huihui-Qwen3.5-2B-abliterated) 的 `model.safetensors-00001-of-00001.safetensors` |
 | Qwen3-VL 8B／4B | 反推＋改內容 | 不用改 | ComfyUI 給 Qwen-Image 2.1、Krea 2 等模型用的文字編碼器，有裝過就能直接用 |
 
-選 ToriiGate 或 2B 又有填「要改的地方」時，會自動換成有裝的 4B 或 8B 來改。
+選 ToriiGate 又有填「要改的地方」時，會自動換成有裝的 4B 或 8B 來改。
 
 需要 2026 年下半年以後的 ComfyUI（內建要支援 Qwen3.5／Qwen3-VL），以及 `onnxruntime`（`pip install onnxruntime`）。
 
